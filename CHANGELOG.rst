@@ -2,6 +2,15 @@
 Changelog
 =========
 
+Unreleased
+==========
+
+- Fixed ``TypeError: unhashable type: 'dict'`` when a molecule is listed more
+  than once in the molecules file (e.g. NAM, NADH, AMP, CoA, FAD, FMN in the
+  bundled ``metabolites.csv``). Repeated entries are now accepted if they agree,
+  and a clear ``ValueError`` is raised if their formula or charge differ.
+- Removed duplicate entries from the bundled ``metabolites.csv``.
+
 Version 1.2.1
 =============
 

@@ -284,14 +284,23 @@ class MoleculeInfo:
         KeyError
             If molecule is not contained in molecules_file.
         ValueError
-            If unknown element in molecule formula.
+            If unknown element in molecule formula or if molecule is
+            listed more than once with different formulas.
         """
-        try:
-            n_atoms = molecule_list.loc[molecule_name].formula
-        except KeyError as error:
+        if molecule_name not in molecule_list.index:
             raise KeyError(
-                f"Molecule {error} couldn't be found in molecules file"
-            ) from error
+                f"Molecule '{molecule_name}' couldn't be found in molecules file"
+            )
+        # A molecule may be listed more than once; accept it if all entries agree.
+        formulas = molecule_list.loc[
+            molecule_list.index == molecule_name, "formula"
+        ].tolist()
+        n_atoms = formulas[0]
+        if any(formula != n_atoms for formula in formulas[1:]):
+            raise ValueError(
+                f"Molecule '{molecule_name}' is listed more than once in "
+                "molecules file with different formulas"
+            )
         if not all(element in isotopes.elements for element in n_atoms):
             raise ValueError("Unknown element in molecule")
         return n_atoms
@@ -311,7 +320,16 @@ class MoleculeInfo:
             raise ValueError(
                 "Charge of at least one molecule missing in molecules_file or missformed file"
             ) from exc
-        return charges[molecule_name]
+        # A molecule may be listed more than once; accept it if all entries agree.
+        molecule_charges = charges[charges.index == molecule_name].unique()
+        if len(molecule_charges) == 0:
+            raise KeyError(molecule_name)
+        if len(molecule_charges) > 1:
+            raise ValueError(
+                f"Molecule '{molecule_name}' is listed more than once in "
+                "molecules file with different charges"
+            )
+        return molecule_charges[0]
 
     def get_elements(self):
         """Return elements of molecules."""

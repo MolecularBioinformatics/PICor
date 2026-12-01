@@ -217,3 +217,21 @@ class TestTransitionProbability(unittest.TestCase):
         molecule = {"C": 12, "N": 15}
         with self.assertRaises(TypeError):
             ic.calc_transition_prob(label1, label2, molecule, self.res_corr_info)
+
+
+class TestBundledMoleculesRegression(unittest.TestCase):
+    """Molecules from the bundled metabolites.csv that were listed twice."""
+
+    def test_nam_by_name(self):
+        """NAM by name gives the same result as NAM by formula (was TypeError in 1.2.1)."""
+        raw_data = pd.DataFrame(
+            {
+                "No label": [100, 200, 300, 400, 500, 600],
+                "1N15": [100, 100, 100, 100, 100, 100],
+            }
+        )
+        by_name = ic.calc_isotopologue_correction(raw_data, molecule_name="NAM")
+        by_formula = ic.calc_isotopologue_correction(
+            raw_data, molecule_formula="C6H6N2O", molecule_charge=1
+        )
+        pd.testing.assert_frame_equal(by_name, by_formula)
