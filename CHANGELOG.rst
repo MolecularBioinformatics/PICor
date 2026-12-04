@@ -10,6 +10,17 @@ Unreleased
   bundled ``metabolites.csv``). Repeated entries are now accepted if they agree,
   and a clear ``ValueError`` is raised if their formula or charge differ.
 - Removed duplicate entries from the bundled ``metabolites.csv``.
+- Fixed over-subtraction of natural-abundance spill-over: the transition
+  probability between two isotopologues now includes the probability that all
+  atoms outside the label difference stay light, as the correction factor
+  already did. Before, every subtracted spill-over was too large by
+  1 / P(other atoms light) (1.065 for NAD, 1.13 for acetyl-CoA), which
+  under-reported low-abundance labelled species, e.g. a true 5 % M+1 of
+  acetyl-CoA came out as 2 % (plain mode) or 0.3 % (resolution correction at
+  R 1000). Corrected values change for every labelled column; the reference
+  values in the tests were recomputed and checked independently.
+- Added known-answer tests (``tests/test_known_answer.py``): exact simulated
+  spectra of known mixtures must correct back to the mixture.
 
 Version 1.2.1
 =============

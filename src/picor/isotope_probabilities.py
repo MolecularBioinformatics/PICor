@@ -759,6 +759,27 @@ def calc_label_diff_prob(label, difference_label):
         trans_pr *= abun_unlab**n_unlab
         prob.append(trans_pr)
 
+    # Every atom of an element outside the difference must stay light, or the
+    # molecule lands in another isotopologue than label + difference_label.
+    # The correction factor (calc_isotopologue_correction) includes this
+    # probability, so the transition has to include it as well; leaving it out
+    # over-subtracts by 1 / P(other atoms light).
+    diff_elements = {
+        label.molecule_info.isotopes.get_element_from_isotope(iso)
+        for iso in difference_label.as_dict
+    }
+    heavy_in_label = {}
+    for iso, n_iso in label.as_dict.items():
+        elem = label.molecule_info.isotopes.get_element_from_isotope(iso)
+        heavy_in_label[elem] = heavy_in_label.get(elem, 0) + n_iso
+    for elem, n_elem in n_atoms.items():
+        if elem in diff_elements:
+            continue
+        isotope_unlab = label.molecule_info.isotopes.get_lightest_isotope_from_element(
+            elem
+        )
+        prob.append(abundance[isotope_unlab] ** (n_elem - heavy_in_label.get(elem, 0)))
+
     # Prob is product of single probabilities
     prob_total = reduce(mul, prob)
     assert prob_total <= 1, "Transition probability greater than 1"
