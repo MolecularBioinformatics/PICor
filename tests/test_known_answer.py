@@ -212,3 +212,90 @@ def test_recovers_mixture_resolution_mode_shift_5():
     formula, _, data, expected = _setup("NAD_M0-M1-M5")
     got = _correct(formula, data, resolution_correction=True, resolution=1e8)
     np.testing.assert_allclose(got.to_numpy(), expected.to_numpy(), rtol=RTOL, atol=1e-6)
+
+
+# --- Low resolution ---------------------------------------------------------------
+#
+# At low resolution every composition of one nominal mass lands in the same
+# channel. A species' channels are then the coefficients of the polynomial
+# prod_e (sum_iso a_iso z^shift_iso)^free_e (numpy.polynomial, no PICor code).
+#
+# Finding C2 (fixed with C1): a composition with two different heavy isotopes
+# of one element (O17 + O18, S33 + S34) got a mass ~16 Da off in
+# `Label.calc_isotopologue_mass` (subtract_label overwrote the light count),
+# so it fell out of the mass window, and `calc_label_diff_prob` gave it
+# per-isotope binomials instead of the multinomial. Its spill-over was
+# subtracted wrongly or not at all (up to ~0.08 pp at R 1000).
+
+import numpy.polynomial.polynomial as P  # noqa: E402
+
+SHIFT = {
+    iso: round(m - _TABLE.loc[_TABLE["isotope"] == LIGHT[el], "mass"].item())
+    for iso, el, m in zip(_TABLE["isotope"], _TABLE["element"], _TABLE["mass"])
+}
+
+
+def _nominal_spectrum(counts, length):
+    spectrum = np.array([1.0])
+    for element, n in counts.items():
+        isos = [iso for iso in ABUNDANCE if ELEMENT[iso] == element]
+        per_atom = np.zeros(1 + max(SHIFT[i] for i in isos))
+        for iso in isos:
+            per_atom[SHIFT[iso]] += ABUNDANCE[iso]
+        spectrum = P.polymul(spectrum, P.polypow(per_atom, n))[:length]
+    return np.pad(spectrum, (0, max(0, length - len(spectrum))))
+
+
+# Shifts up to 4 only: resolution mode ignores shifts >= 5 (see the xfail above).
+LOW_RES_CASES = {
+    "NAD_M0-M1-M3": ("NAD", {0: 0.8, 1: 0.05, 3: 0.15}),
+    "CoA_M0-M1-M2": ("CoA", {0: 0.8, 1: 0.05, 2: 0.15}),
+    "AcCoA_M0-M2": ("AcCoA", {0: 0.6, 2: 0.4}),
+    "GSSG_M0-M1-M4": ("GSSG", {0: 0.6, 1: 0.1, 4: 0.3}),
+}
+
+
+@pytest.mark.parametrize("case", LOW_RES_CASES)
+def test_recovers_mixture_low_resolution(case):
+    name, mixture = LOW_RES_CASES[case]
+    formula, n = FORMULAS[name], 4
+    counts = _parse_formula(formula)
+    measured = np.zeros(n + 1)
+    for k, x in mixture.items():
+        measured[k:] += x * _nominal_spectrum(dict(counts, C=counts["C"] - k), n + 1 - k)
+    labels = _c13_labels(n)
+    truth = np.array([mixture.get(k, 0.0) for k in range(n + 1)])
+    data = pd.DataFrame([measured * 1e6], columns=labels)
+    with pytest.warns(UserWarning, match="Direct overlap"):
+        got = _correct(formula, data, resolution_correction=True, resolution=1000)
+    np.testing.assert_allclose(got.to_numpy()[0], truth * 1e6, rtol=RTOL, atol=1e-6)
+
+
+def test_mass_two_heavy_isotopes_of_one_element():
+    """NAD with one O17 and one O18: 12 O16 + O17 + O18 (not 13 O16)."""
+    formula = FORMULAS["NAD"]
+    info = ip.MoleculeInfo.get_molecule_info(
+        molecule_formula=formula, molecule_charge=1, isotopes_file=ISOTOPES_FILE
+    )
+    mass = dict(zip(_TABLE["isotope"], _TABLE["mass"]))
+    expected = (
+        21 * mass["C12"] + 28 * mass["H01"] + 7 * mass["N14"] + 2 * mass["P31"]
+        + 12 * mass["O16"] + mass["O17"] + mass["O18"]
+    )
+    got = ip.Label("1O17 1O18", info).calc_isotopologue_mass()
+    assert got == pytest.approx(expected, rel=1e-12)
+
+
+def test_transition_two_heavy_isotopes_of_one_element():
+    """GSSG (2 S): P(No label -> 1S33 1S34) = 2 * a33 * a34 * P(all other atoms light)."""
+    formula = FORMULAS["GSSG"]
+    info = ip.MoleculeInfo.get_molecule_info(
+        molecule_formula=formula, molecule_charge=1, isotopes_file=ISOTOPES_FILE
+    )
+    ab = ABUNDANCE
+    expected = (
+        2 * ab["S33"] * ab["S34"]
+        * ab["C12"] ** 20 * ab["H01"] ** 32 * ab["N14"] ** 6 * ab["O16"] ** 12
+    )
+    got = ip.calc_label_diff_prob(ip.Label("No label", info), ip.Label("1S33 1S34", info))
+    assert got == pytest.approx(expected, rel=1e-12)

@@ -19,8 +19,15 @@ Unreleased
   acetyl-CoA came out as 2 % (plain mode) or 0.3 % (resolution correction at
   R 1000). Corrected values change for every labelled column; the reference
   values in the tests were recomputed and checked independently.
+- Fixed resolution correction for compositions with two different heavy
+  isotopes of one element (e.g. O17 + O18, S33 + S34). Their mass was computed
+  about 16 Da too high, so they fell out of the mass window, and their
+  probability used separate binomials per isotope instead of the multinomial.
+  Their spill-over was not subtracted, or subtracted wrongly (up to about
+  0.05 percentage points at R 1000 for GSSG). Plain mode is not affected.
 - Added known-answer tests (``tests/test_known_answer.py``): exact simulated
-  spectra of known mixtures must correct back to the mixture.
+  spectra of known mixtures must correct back to the mixture, in plain mode
+  and with resolution correction at R 1000.
 - Resolution correction is much faster (NAD 50 s -> 8 s, acetyl-CoA about 2.5 h
   -> 15 s at R 1000): the isotope table is read once instead of on every
   lookup, and the candidate isotope combinations of a mass difference are built

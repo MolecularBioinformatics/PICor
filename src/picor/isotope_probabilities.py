@@ -393,7 +393,7 @@ class MoleculeInfo:
             light = label.molecule_info.isotopes.get_lightest_isotope_from_isotope(
                 heavy
             )
-            formula_difference[light] = molecule_series[light] - label.as_series[heavy]
+            formula_difference[light] = formula_difference[light] - label.as_series[heavy]
         return formula_difference
 
 
@@ -746,47 +746,34 @@ def calc_label_diff_prob(label, difference_label):
     if difference_label.as_series.lt(0).any():
         return 0
     n_atoms = label.molecule_info.formula
-    abundance = label.molecule_info.isotopes.abundance
+    isotopes = label.molecule_info.isotopes
+    abundance = isotopes.abundance
 
-    prob = []
-    for isotope_lab, n_diff_label in difference_label.as_series.items():
-        # breakpoint()
-        # get number of atoms of isotope, default to 0
-        elem = label.molecule_info.isotopes.get_element_from_isotope(isotope_lab)
-        isotope_unlab = label.molecule_info.isotopes.get_lightest_isotope_from_isotope(
-            isotope_lab
-        )
-
-        n_label = label.as_dict.get(isotope_lab, 0)
-        n_unlab = n_atoms[elem] - n_label - n_diff_label
-        abun_lab = abundance[isotope_lab]
-        abun_unlab = abundance[isotope_unlab]
-
-        trans_pr = binom((n_atoms[elem] - n_label), n_diff_label)
-        trans_pr *= abun_lab**n_diff_label
-        trans_pr *= abun_unlab**n_unlab
-        prob.append(trans_pr)
-
-    # Every atom of an element outside the difference must stay light, or the
-    # molecule lands in another isotopologue than label + difference_label.
-    # The correction factor (calc_isotopologue_correction) includes this
-    # probability, so the transition has to include it as well; leaving it out
-    # over-subtracts by 1 / P(other atoms light).
-    diff_elements = {
-        label.molecule_info.isotopes.get_element_from_isotope(iso)
-        for iso in difference_label.as_dict
-    }
+    # Heavy atoms the label already has, per element: they cannot change.
     heavy_in_label = {}
     for iso, n_iso in label.as_dict.items():
-        elem = label.molecule_info.isotopes.get_element_from_isotope(iso)
+        elem = isotopes.get_element_from_isotope(iso)
         heavy_in_label[elem] = heavy_in_label.get(elem, 0) + n_iso
+
+    # Per element, the free atoms gain exactly the heavy isotopes of the
+    # difference and all others stay light (multinomial):
+    #   n! / (k_1! k_2! ... (n - k)!) * a_1^k_1 * a_2^k_2 * ... * a_light^(n - k)
+    # This runs over every element of the molecule: an element outside the
+    # difference contributes a_light^n, as in the correction factor; leaving it
+    # out over-subtracts by 1 / P(other atoms light). Two heavy isotopes of one
+    # element (O17 and O18) share the free atoms of that element.
+    prob = []
     for elem, n_elem in n_atoms.items():
-        if elem in diff_elements:
-            continue
-        isotope_unlab = label.molecule_info.isotopes.get_lightest_isotope_from_element(
-            elem
-        )
-        prob.append(abundance[isotope_unlab] ** (n_elem - heavy_in_label.get(elem, 0)))
+        remaining = n_elem - heavy_in_label.get(elem, 0)
+        for isotope_lab, n_diff_label in difference_label.as_dict.items():
+            if isotopes.get_element_from_isotope(isotope_lab) != elem:
+                continue
+            if n_diff_label > remaining:
+                return 0
+            prob.append(binom(remaining, n_diff_label) * abundance[isotope_lab] ** n_diff_label)
+            remaining -= n_diff_label
+        isotope_unlab = isotopes.get_lightest_isotope_from_element(elem)
+        prob.append(abundance[isotope_unlab] ** remaining)
 
     # Prob is product of single probabilities
     prob_total = reduce(mul, prob)
