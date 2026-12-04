@@ -657,11 +657,13 @@ class TestDiffProb(unittest.TestCase):
         label = ip.Label("1C13", self.molecule_info)
         diff_label = ip.Label("1C13", self.molecule_info)
         res = ip.calc_label_diff_prob(label, diff_label)
-        self.assertAlmostEqual(res, 0.1744399)
+        # C(20,1) c13 c12^19 * h1^28 n14^7 o16^14 (all other atoms light)
+        self.assertAlmostEqual(res, 0.1638207)
 
     def test_result_complex_diff_label(self):
         """Result with diff label containing multiple atoms."""
         label = ip.Label("1C13", self.molecule_info)
         diff_label = ip.Label("1C13 1N15", self.molecule_info)
         res = ip.calc_label_diff_prob(label, diff_label)
-        self.assertAlmostEqual(res, 0.0043485)
+        # C(20,1) c13 c12^19 * C(7,1) n15 n14^6 * h1^28 o16^14
+        self.assertAlmostEqual(res, 0.0041894)
