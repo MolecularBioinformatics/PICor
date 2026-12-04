@@ -2,6 +2,40 @@
 Changelog
 =========
 
+Unreleased
+==========
+
+- Fixed ``TypeError: unhashable type: 'dict'`` when a molecule is listed more
+  than once in the molecules file (e.g. NAM, NADH, AMP, CoA, FAD, FMN in the
+  bundled ``metabolites.csv``). Repeated entries are now accepted if they agree,
+  and a clear ``ValueError`` is raised if their formula or charge differ.
+- Removed duplicate entries from the bundled ``metabolites.csv``.
+- Fixed over-subtraction of natural-abundance spill-over: the transition
+  probability between two isotopologues now includes the probability that all
+  atoms outside the label difference stay light, as the correction factor
+  already did. Before, every subtracted spill-over was too large by
+  1 / P(other atoms light) (1.065 for NAD, 1.13 for acetyl-CoA), which
+  under-reported low-abundance labelled species, e.g. a true 5 % M+1 of
+  acetyl-CoA came out as 2 % (plain mode) or 0.3 % (resolution correction at
+  R 1000). Corrected values change for every labelled column; the reference
+  values in the tests were recomputed and checked independently.
+- Fixed resolution correction for compositions with two different heavy
+  isotopes of one element (e.g. O17 + O18, S33 + S34). Their mass was computed
+  about 16 Da too high, so they fell out of the mass window, and their
+  probability used separate binomials per isotope instead of the multinomial.
+  Their spill-over was not subtracted, or subtracted wrongly (up to about
+  0.05 percentage points at R 1000 for GSSG). Plain mode changes only for
+  labels with two heavy isotopes of one element (e.g. "1O17 1O18"), which got
+  the light-isotope factor twice; 13C, 15N and 2H labels are bit-identical.
+- Added known-answer tests (``tests/test_known_answer.py``): exact simulated
+  spectra of known mixtures must correct back to the mixture, in plain mode
+  and with resolution correction at R 1000.
+- Resolution correction is much faster (NAD 50 s -> 8 s, acetyl-CoA about 2.5 h
+  -> 15 s at R 1000): the isotope table is read once instead of on every
+  lookup, and the candidate isotope combinations of a mass difference are built
+  once per molecule instead of once per pair of labels. Results are
+  bit-identical.
+
 Version 1.2.1
 =============
 

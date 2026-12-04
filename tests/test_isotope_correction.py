@@ -163,7 +163,8 @@ class TestTransitionProbability(unittest.TestCase):
         label1 = ip.Label("2N15", self.molecule_info)
         label2 = ip.Label("2N152C13", self.molecule_info)
         res = ic.calc_transition_prob(label1, label2, self.res_corr_info)
-        self.assertAlmostEqual(res, 0.03685030)
+        # C30Si12H2N3: C(30,2) c13^2 c12^28 * n14^1 * si28^12 h1^2
+        self.assertAlmostEqual(res, 0.01389404)
 
     def test_result_label1_equal(self):
         """Result with label1 being equal to label2."""
@@ -189,7 +190,9 @@ class TestTransitionProbability(unittest.TestCase):
             True, 60000, 200, self.molecule_info2
         )
         res = ic.calc_transition_prob(label1, label2, res_corr_info)
-        self.assertAlmostEqual(res, 0.1794381)
+        # Sum over the overlapping extra atoms 1C13, 1N15, 1H02, 1O17, each with
+        # the rest of the molecule light, e.g. C(17,1) c13 c12^16 * h1^28 n14^5 o16^14
+        self.assertAlmostEqual(res, 0.1659986)
 
     def test_result_label1_larger(self):
         """Result with label1 being larger than label2."""
@@ -208,7 +211,8 @@ class TestTransitionProbability(unittest.TestCase):
         label1 = ip.Label("1N15", molecule_info)
         label2 = ip.Label("2N152C13", molecule_info)
         res = ic.calc_transition_prob(label1, label2, self.res_corr_info)
-        self.assertAlmostEqual(res, 0.00042029)
+        # C(6,1) n15 n14^5 * C(21,2) c13^2 c12^19 * h1^28 o16^14
+        self.assertAlmostEqual(res, 0.00040491)
 
     def test_wrong_type(self):
         """Type error with dict as molecule."""
@@ -217,3 +221,21 @@ class TestTransitionProbability(unittest.TestCase):
         molecule = {"C": 12, "N": 15}
         with self.assertRaises(TypeError):
             ic.calc_transition_prob(label1, label2, molecule, self.res_corr_info)
+
+
+class TestBundledMoleculesRegression(unittest.TestCase):
+    """Molecules from the bundled metabolites.csv that were listed twice."""
+
+    def test_nam_by_name(self):
+        """NAM by name gives the same result as NAM by formula (was TypeError in 1.2.1)."""
+        raw_data = pd.DataFrame(
+            {
+                "No label": [100, 200, 300, 400, 500, 600],
+                "1N15": [100, 100, 100, 100, 100, 100],
+            }
+        )
+        by_name = ic.calc_isotopologue_correction(raw_data, molecule_name="NAM")
+        by_formula = ic.calc_isotopologue_correction(
+            raw_data, molecule_formula="C6H6N2O", molecule_charge=1
+        )
+        pd.testing.assert_frame_equal(by_name, by_formula)
