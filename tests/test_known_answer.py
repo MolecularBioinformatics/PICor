@@ -194,11 +194,10 @@ def test_recovers_mixture(case):
     np.testing.assert_allclose(got.to_numpy(), expected.to_numpy(), rtol=RTOL, atol=1e-6)
 
 
-@pytest.mark.parametrize("case", ["NAD_M0-M1-M3_to_M4"])
+@pytest.mark.parametrize("case", ["NAD_M0-M1-M3_to_M4", "CoA_M0-M1-M2", "AcCoA_M0-M2"])
 def test_recovers_mixture_resolution_mode_ultra_high(case):
     """Resolution correction at a resolution where nothing overlaps equals plain mode,
-    so it must also return the known mixture (label shifts below the cutoff of 5).
-    CoA and AcCoA pass too, but take ~5 min each (sulfur isotope combinations)."""
+    so it must also return the known mixture (label shifts below the cutoff of 5)."""
     formula, _, data, expected = _setup(case)
     got = _correct(formula, data, resolution_correction=True, resolution=1e8)
     np.testing.assert_allclose(got.to_numpy(), expected.to_numpy(), rtol=RTOL, atol=1e-6)

@@ -188,12 +188,23 @@ def calc_indirect_overlap_prob(label1, label2, res_corr_info):
 
 
 def generate_labels(mass_diff, res_corr_info):
-    """Return combinations of possible isotopes e.g. H02 and C13 for given mass diff."""
-    molecule_info = res_corr_info.molecule_info
+    """Return combinations of possible isotopes e.g. H02 and C13 for given mass diff.
+
+    The result depends only on the molecule and mass_diff, so it is built once
+    and kept on res_corr_info (same labels in the same order as before).
+    """
+    cache = res_corr_info.__dict__.setdefault("_generated_labels", {})
+    if mass_diff not in cache:
+        cache[mass_diff] = list(_generate_labels(mass_diff, res_corr_info.molecule_info))
+    yield from cache[mass_diff]
+
+
+def _generate_labels(mass_diff, molecule_info):
     shift = molecule_info.isotopes.isotope_shift[molecule_info.get_isotopes()]
     isotopes = shift[shift > 0]  # only use isotope that cause mass shift
-    for comb in itertools.product(range(0, mass_diff + 1), repeat=len(isotopes.index)):
-        mass_shift = sum(isotopes * comb)
+    shifts = [int(s) for s in isotopes]
+    for comb in itertools.product(range(0, mass_diff + 1), repeat=len(shifts)):
+        mass_shift = sum(s * c for s, c in zip(shifts, comb))
         if mass_shift != mass_diff:
             continue
         try:
