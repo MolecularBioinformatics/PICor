@@ -24,7 +24,9 @@ Unreleased
   about 16 Da too high, so they fell out of the mass window, and their
   probability used separate binomials per isotope instead of the multinomial.
   Their spill-over was not subtracted, or subtracted wrongly (up to about
-  0.05 percentage points at R 1000 for GSSG). Plain mode is not affected.
+  0.05 percentage points at R 1000 for GSSG). Plain mode changes only for
+  labels with two heavy isotopes of one element (e.g. "1O17 1O18"), which got
+  the light-isotope factor twice; 13C, 15N and 2H labels are bit-identical.
 - Added known-answer tests (``tests/test_known_answer.py``): exact simulated
   spectra of known mixtures must correct back to the mixture, in plain mode
   and with resolution correction at R 1000.
