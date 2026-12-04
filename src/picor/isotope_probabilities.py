@@ -34,6 +34,21 @@ class IsotopeInfo:
         self.isotope_mass_series = self.get_isotope_mass_series(isotopes_file)
         self.isotope_shift = self.get_shift(isotopes_file)
         self.elements = self.get_elements(isotopes_file)
+        # Read once: get_lightest_isotope_from_element is called thousands of
+        # times per molecule in resolution correction. Same rule as before
+        # (alphabetically first isotope name per element).
+        self._lightest_isotope = (
+            pd.read_csv(
+                isotopes_file,
+                sep="\t",
+                index_col="element",
+                usecols=["element", "isotope"],
+            )
+            .squeeze("columns")
+            .groupby("element", group_keys=False)
+            .min()
+            .to_dict()
+        )
 
     def __repr__(self):
         return f"IsotopeInfo('{self.isotopes_file}')"
@@ -139,14 +154,7 @@ class IsotopeInfo:
 
     def get_lightest_isotope_from_element(self, element):
         """Return lightest isotpe based on element, e.g. 'C12' from 'C'."""
-        iso_data = pd.read_csv(
-            self.isotopes_file,
-            sep="\t",
-            index_col="element",
-            usecols=["element", "isotope"],
-        ).squeeze("columns")
-        iso_data = iso_data.groupby("element", group_keys=False).min()
-        return iso_data[element]
+        return self._lightest_isotope[element]
 
     def get_lightest_isotope_from_isotope(self, isotope):
         """Return lightest isotope of element for given isotope."""

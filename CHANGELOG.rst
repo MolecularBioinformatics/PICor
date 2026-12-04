@@ -21,6 +21,11 @@ Unreleased
   values in the tests were recomputed and checked independently.
 - Added known-answer tests (``tests/test_known_answer.py``): exact simulated
   spectra of known mixtures must correct back to the mixture.
+- Resolution correction is much faster (NAD 50 s -> 8 s, acetyl-CoA about 2.5 h
+  -> 15 s at R 1000): the isotope table is read once instead of on every
+  lookup, and the candidate isotope combinations of a mass difference are built
+  once per molecule instead of once per pair of labels. Results are
+  bit-identical.
 
 Version 1.2.1
 =============
