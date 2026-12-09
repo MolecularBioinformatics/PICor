@@ -30,6 +30,9 @@ Unreleased
 - Added known-answer tests (``tests/test_known_answer.py``): exact simulated
   spectra of known mixtures must correct back to the mixture, in plain mode
   and with resolution correction at R 1000.
+- Removed the pandas 3.1 deprecation warning about ``inplace`` shown on every
+  lookup by molecule name (``set_index(..., inplace=True)``, which pandas 4 will
+  remove). Tested with pandas 3.1.2 on Python 3.13 and 3.15.
 - Resolution correction is much faster (NAD 50 s -> 8 s, acetyl-CoA about 2.5 h
   -> 15 s at R 1000): the isotope table is read once instead of on every
   lookup, and the candidate isotope combinations of a mass difference are built

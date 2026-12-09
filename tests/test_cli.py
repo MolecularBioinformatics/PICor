@@ -18,7 +18,7 @@ def test_result_csv(tmp_path):
     cmd = f"picor tests/test_dataset.csv NAD -x 'dummy column int' -x 'dummy column str' -o {outfile}"
     process = subprocess.run(cmd, shell=True)
     df_res = pd.read_csv(outfile, index_col=0)
-    df_res.drop(columns=["dummy column str", "dummy column int"], inplace=True)
+    df_res = df_res.drop(columns=["dummy column str", "dummy column int"])
     df_corr = pd.read_csv(res_correct, index_col=0)
     assert process.returncode == 0
     pd.testing.assert_frame_equal(df_res, df_corr)
@@ -31,7 +31,7 @@ def test_result_xlsx(tmp_path):
     cmd = f"picor tests/test_dataset.xlsx NAD -x 'dummy column int' -x 'dummy column str' -o {outfile}"
     process = subprocess.run(cmd, shell=True)
     df_res = pd.read_csv(outfile, index_col=0)
-    df_res.drop(columns=["dummy column str", "dummy column int"], inplace=True)
+    df_res = df_res.drop(columns=["dummy column str", "dummy column int"])
     df_corr = pd.read_csv(res_correct, index_col=0)
     assert process.returncode == 0
     pd.testing.assert_frame_equal(df_res, df_corr)
@@ -53,7 +53,7 @@ def test_result_resolution_correction(tmp_path):
     cmd = f"picor tests/test_dataset_resolution.csv NAD --res-correction -x 'dummy column int' -x 'dummy column str' -o {outfile}"
     subprocess.run(cmd, shell=True, check=True)
     df_res = pd.read_csv(outfile, index_col=0)
-    df_res.drop(columns=["dummy column str", "dummy column int"], inplace=True)
+    df_res = df_res.drop(columns=["dummy column str", "dummy column int"])
     df_corr = pd.read_csv(res_correct, index_col=0)
     pd.testing.assert_frame_equal(df_res, df_corr)
 

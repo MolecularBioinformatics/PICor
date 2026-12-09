@@ -271,7 +271,7 @@ class MoleculeInfo:
         """Read and return molecule_list."""
         molecule_list = pd.read_csv(molecules_file, sep="\t", na_filter=False)
         molecule_list["formula"] = molecule_list["formula"].apply(parse_formula)
-        molecule_list.set_index("name", drop=True, inplace=True)
+        molecule_list = molecule_list.set_index("name", drop=True)
         return molecule_list
 
     @staticmethod

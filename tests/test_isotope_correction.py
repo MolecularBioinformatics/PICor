@@ -23,7 +23,7 @@ class TestIsotopologueCorrection(unittest.TestCase):
     def test_result(self):
         """Result with default values."""
         data = pd.read_csv(Path("tests/test_dataset.csv"), index_col=0)
-        data.drop(columns=["dummy column int", "dummy column str"], inplace=True)
+        data = data.drop(columns=["dummy column int", "dummy column str"])
         molecule_name = "NAD"
         res = ic.calc_isotopologue_correction(data, molecule_name,)
         data_corrected = pd.read_csv(
@@ -34,7 +34,7 @@ class TestIsotopologueCorrection(unittest.TestCase):
     def test_result_files(self):
         """Result with given molecule and isotopes file paths."""
         data = pd.read_csv(Path("tests/test_dataset.csv"), index_col=0)
-        data.drop(columns=["dummy column int", "dummy column str"], inplace=True)
+        data = data.drop(columns=["dummy column int", "dummy column str"])
         molecule_name = "Test1"
         res = ic.calc_isotopologue_correction(
             data,
@@ -60,7 +60,7 @@ class TestIsotopologueCorrection(unittest.TestCase):
             isotopes_file=self.isotopes_file,
         )
         assert res.shape == data.shape
-        res.drop(columns=["dummy column int", "dummy column str"], inplace=True)
+        res = res.drop(columns=["dummy column int", "dummy column str"])
         data_corrected = pd.read_csv(
             Path("tests/test_dataset_corrected.csv"), index_col=0
         )
@@ -79,7 +79,7 @@ class TestIsotopologueCorrection(unittest.TestCase):
             isotopes_file=self.isotopes_file,
         )
         assert res.shape == data.shape
-        res.drop(columns=["dummy column int", "dummy column str"], inplace=True)
+        res = res.drop(columns=["dummy column int", "dummy column str"])
         data_corrected = pd.read_csv(
             Path("tests/test_dataset_corrected.csv"), index_col=0
         )
@@ -88,7 +88,7 @@ class TestIsotopologueCorrection(unittest.TestCase):
     def test_resolution_result(self):
         """Result with default values"""
         data = pd.read_csv(Path("tests/test_dataset_resolution.csv"), index_col=0)
-        data.drop(columns=["dummy column int", "dummy column str"], inplace=True)
+        data = data.drop(columns=["dummy column int", "dummy column str"])
         molecule_name = "Test1"
         res = ic.calc_isotopologue_correction(
             data,
@@ -105,8 +105,8 @@ class TestIsotopologueCorrection(unittest.TestCase):
     def test_resolution_ultra_high_result(self):
         """Result with ultra high resolution."""
         data = pd.read_csv(Path("tests/test_dataset.csv"), index_col=0)
-        data.drop(columns=["dummy column int", "dummy column str"], inplace=True)
-        data.rename(columns={"4C13 6H02 3N15": "2H02"}, inplace=True)
+        data = data.drop(columns=["dummy column int", "dummy column str"])
+        data = data.rename(columns={"4C13 6H02 3N15": "2H02"})
         molecule_name = "Test1"
         res_w_cor = ic.calc_isotopologue_correction(
             data,
@@ -128,8 +128,8 @@ class TestIsotopologueCorrection(unittest.TestCase):
     def test_resolution_warning(self):
         """Warn when overlapping isotopologues."""
         data = pd.read_csv(Path("tests/test_dataset.csv"), index_col=0)
-        data.drop(columns=["dummy column int", "dummy column str"], inplace=True)
-        data.rename(columns={"4C13 6H02 3N15": "1H02"}, inplace=True)
+        data = data.drop(columns=["dummy column int", "dummy column str"])
+        data = data.rename(columns={"4C13 6H02 3N15": "1H02"})
         molecule_name = "Test1"
         with self.assertWarns(UserWarning):
             ic.calc_isotopologue_correction(
