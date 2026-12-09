@@ -397,6 +397,7 @@ class TestMoleculeInfo(unittest.TestCase):
 
     molecules_file = Path("tests/test_metabolites.csv")
     molecules_file2 = Path("tests/test_metabolites_missing_charge.csv")
+    molecules_file_duplicates = Path("tests/test_metabolites_duplicates.csv")
     isotopes_file = Path("tests/test_isotopes.csv")
 
     def test_init_formula(self):
@@ -525,6 +526,42 @@ class TestMoleculeInfo(unittest.TestCase):
         with self.assertRaises(ValueError):
             ip.MoleculeInfo.get_charge("Test4", self.molecules_file2)
 
+    def test_duplicate_name_identical_entries(self):
+        """Molecule listed twice with identical entries resolves like a single entry."""
+        res = ip.MoleculeInfo.get_molecule_info(
+            molecule_name="Dup",
+            molecules_file=self.molecules_file_duplicates,
+            isotopes_file=self.isotopes_file,
+        )
+        self.assertDictEqual(res.formula, {"C": 6, "H": 6, "N": 2, "O": 1})
+        self.assertEqual(res.charge, 1)
+        self.assertIsInstance(res.charge, int)
+
+    def test_duplicate_name_conflicting_formula(self):
+        """ValueError if a molecule is listed twice with different formulas."""
+        with self.assertRaisesRegex(ValueError, "ConflictFormula"):
+            ip.MoleculeInfo.get_molecule_info(
+                molecule_name="ConflictFormula",
+                molecules_file=self.molecules_file_duplicates,
+                isotopes_file=self.isotopes_file,
+            )
+
+    def test_duplicate_name_conflicting_charge(self):
+        """ValueError if a molecule is listed twice with different charges."""
+        with self.assertRaisesRegex(ValueError, "ConflictCharge"):
+            ip.MoleculeInfo.get_molecule_info(
+                molecule_name="ConflictCharge",
+                molecules_file=self.molecules_file_duplicates,
+                isotopes_file=self.isotopes_file,
+            )
+
+    def test_bundled_metabolites_unique_names(self):
+        """Bundled metabolites.csv lists every molecule only once."""
+        bundled = Path(ip.__file__).parent / "metabolites.csv"
+        names = pandas.read_csv(bundled, sep="\t", na_filter=False)["name"]
+        duplicates = sorted(set(names[names.duplicated()]))
+        self.assertEqual(duplicates, [])
+
     def test_get_elements_result(self):
         """Return correct list of elements."""
         molecule = ip.MoleculeInfo.get_molecule_info(
@@ -620,11 +657,13 @@ class TestDiffProb(unittest.TestCase):
         label = ip.Label("1C13", self.molecule_info)
         diff_label = ip.Label("1C13", self.molecule_info)
         res = ip.calc_label_diff_prob(label, diff_label)
-        self.assertAlmostEqual(res, 0.1744399)
+        # C(20,1) c13 c12^19 * h1^28 n14^7 o16^14 (all other atoms light)
+        self.assertAlmostEqual(res, 0.1638207)
 
     def test_result_complex_diff_label(self):
         """Result with diff label containing multiple atoms."""
         label = ip.Label("1C13", self.molecule_info)
         diff_label = ip.Label("1C13 1N15", self.molecule_info)
         res = ip.calc_label_diff_prob(label, diff_label)
-        self.assertAlmostEqual(res, 0.0043485)
+        # C(20,1) c13 c12^19 * C(7,1) n15 n14^6 * h1^28 o16^14
+        self.assertAlmostEqual(res, 0.0041894)

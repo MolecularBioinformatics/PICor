@@ -1,0 +1,8 @@
+name	formula	charge
+Dup	C6H6N2O	+1
+Single	C21H28N7O14P2	+1
+Dup	C6H6N2O	+1
+ConflictFormula	C6H6N2O	+1
+ConflictFormula	C6H5NO2	+1
+ConflictCharge	C6H6N2O	+1
+ConflictCharge	C6H6N2O	-1

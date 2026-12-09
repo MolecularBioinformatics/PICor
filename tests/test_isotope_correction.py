@@ -23,7 +23,7 @@ class TestIsotopologueCorrection(unittest.TestCase):
     def test_result(self):
         """Result with default values."""
         data = pd.read_csv(Path("tests/test_dataset.csv"), index_col=0)
-        data.drop(columns=["dummy column int", "dummy column str"], inplace=True)
+        data = data.drop(columns=["dummy column int", "dummy column str"])
         molecule_name = "NAD"
         res = ic.calc_isotopologue_correction(data, molecule_name,)
         data_corrected = pd.read_csv(
@@ -34,7 +34,7 @@ class TestIsotopologueCorrection(unittest.TestCase):
     def test_result_files(self):
         """Result with given molecule and isotopes file paths."""
         data = pd.read_csv(Path("tests/test_dataset.csv"), index_col=0)
-        data.drop(columns=["dummy column int", "dummy column str"], inplace=True)
+        data = data.drop(columns=["dummy column int", "dummy column str"])
         molecule_name = "Test1"
         res = ic.calc_isotopologue_correction(
             data,
@@ -60,7 +60,7 @@ class TestIsotopologueCorrection(unittest.TestCase):
             isotopes_file=self.isotopes_file,
         )
         assert res.shape == data.shape
-        res.drop(columns=["dummy column int", "dummy column str"], inplace=True)
+        res = res.drop(columns=["dummy column int", "dummy column str"])
         data_corrected = pd.read_csv(
             Path("tests/test_dataset_corrected.csv"), index_col=0
         )
@@ -79,7 +79,7 @@ class TestIsotopologueCorrection(unittest.TestCase):
             isotopes_file=self.isotopes_file,
         )
         assert res.shape == data.shape
-        res.drop(columns=["dummy column int", "dummy column str"], inplace=True)
+        res = res.drop(columns=["dummy column int", "dummy column str"])
         data_corrected = pd.read_csv(
             Path("tests/test_dataset_corrected.csv"), index_col=0
         )
@@ -88,7 +88,7 @@ class TestIsotopologueCorrection(unittest.TestCase):
     def test_resolution_result(self):
         """Result with default values"""
         data = pd.read_csv(Path("tests/test_dataset_resolution.csv"), index_col=0)
-        data.drop(columns=["dummy column int", "dummy column str"], inplace=True)
+        data = data.drop(columns=["dummy column int", "dummy column str"])
         molecule_name = "Test1"
         res = ic.calc_isotopologue_correction(
             data,
@@ -105,8 +105,8 @@ class TestIsotopologueCorrection(unittest.TestCase):
     def test_resolution_ultra_high_result(self):
         """Result with ultra high resolution."""
         data = pd.read_csv(Path("tests/test_dataset.csv"), index_col=0)
-        data.drop(columns=["dummy column int", "dummy column str"], inplace=True)
-        data.rename(columns={"4C13 6H02 3N15": "2H02"}, inplace=True)
+        data = data.drop(columns=["dummy column int", "dummy column str"])
+        data = data.rename(columns={"4C13 6H02 3N15": "2H02"})
         molecule_name = "Test1"
         res_w_cor = ic.calc_isotopologue_correction(
             data,
@@ -128,8 +128,8 @@ class TestIsotopologueCorrection(unittest.TestCase):
     def test_resolution_warning(self):
         """Warn when overlapping isotopologues."""
         data = pd.read_csv(Path("tests/test_dataset.csv"), index_col=0)
-        data.drop(columns=["dummy column int", "dummy column str"], inplace=True)
-        data.rename(columns={"4C13 6H02 3N15": "1H02"}, inplace=True)
+        data = data.drop(columns=["dummy column int", "dummy column str"])
+        data = data.rename(columns={"4C13 6H02 3N15": "1H02"})
         molecule_name = "Test1"
         with self.assertWarns(UserWarning):
             ic.calc_isotopologue_correction(
@@ -163,7 +163,8 @@ class TestTransitionProbability(unittest.TestCase):
         label1 = ip.Label("2N15", self.molecule_info)
         label2 = ip.Label("2N152C13", self.molecule_info)
         res = ic.calc_transition_prob(label1, label2, self.res_corr_info)
-        self.assertAlmostEqual(res, 0.03685030)
+        # C30Si12H2N3: C(30,2) c13^2 c12^28 * n14^1 * si28^12 h1^2
+        self.assertAlmostEqual(res, 0.01389404)
 
     def test_result_label1_equal(self):
         """Result with label1 being equal to label2."""
@@ -189,7 +190,9 @@ class TestTransitionProbability(unittest.TestCase):
             True, 60000, 200, self.molecule_info2
         )
         res = ic.calc_transition_prob(label1, label2, res_corr_info)
-        self.assertAlmostEqual(res, 0.1794381)
+        # Sum over the overlapping extra atoms 1C13, 1N15, 1H02, 1O17, each with
+        # the rest of the molecule light, e.g. C(17,1) c13 c12^16 * h1^28 n14^5 o16^14
+        self.assertAlmostEqual(res, 0.1659986)
 
     def test_result_label1_larger(self):
         """Result with label1 being larger than label2."""
@@ -208,7 +211,8 @@ class TestTransitionProbability(unittest.TestCase):
         label1 = ip.Label("1N15", molecule_info)
         label2 = ip.Label("2N152C13", molecule_info)
         res = ic.calc_transition_prob(label1, label2, self.res_corr_info)
-        self.assertAlmostEqual(res, 0.00042029)
+        # C(6,1) n15 n14^5 * C(21,2) c13^2 c12^19 * h1^28 o16^14
+        self.assertAlmostEqual(res, 0.00040491)
 
     def test_wrong_type(self):
         """Type error with dict as molecule."""
@@ -217,3 +221,21 @@ class TestTransitionProbability(unittest.TestCase):
         molecule = {"C": 12, "N": 15}
         with self.assertRaises(TypeError):
             ic.calc_transition_prob(label1, label2, molecule, self.res_corr_info)
+
+
+class TestBundledMoleculesRegression(unittest.TestCase):
+    """Molecules from the bundled metabolites.csv that were listed twice."""
+
+    def test_nam_by_name(self):
+        """NAM by name gives the same result as NAM by formula (was TypeError in 1.2.1)."""
+        raw_data = pd.DataFrame(
+            {
+                "No label": [100, 200, 300, 400, 500, 600],
+                "1N15": [100, 100, 100, 100, 100, 100],
+            }
+        )
+        by_name = ic.calc_isotopologue_correction(raw_data, molecule_name="NAM")
+        by_formula = ic.calc_isotopologue_correction(
+            raw_data, molecule_formula="C6H6N2O", molecule_charge=1
+        )
+        pd.testing.assert_frame_equal(by_name, by_formula)
