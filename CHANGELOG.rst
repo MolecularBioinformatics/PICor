@@ -2,8 +2,8 @@
 Changelog
 =========
 
-Unreleased
-==========
+Version 1.2.2
+=============
 
 - Fixed ``TypeError: unhashable type: 'dict'`` when a molecule is listed more
   than once in the molecules file (e.g. NAM, NADH, AMP, CoA, FAD, FMN in the
